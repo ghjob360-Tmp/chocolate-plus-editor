@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chocolate Plus 網頁編輯器</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>🍫 Chocolate Plus <small>網頁編輯器（非官方）</small></h1>
+  <div id="status" class="pill off">未連線</div>
+</header>
+<nav id="tabs">
+  <button data-tab="device" class="on">裝置設定</button>
+  <button data-tab="patterns">Pattern 編輯</button>
+  <button data-tab="console">SysEx 主控台</button>
+  <button data-tab="about">協議說明</button>
+</nav>
+<main>
+  <section id="tab-device" class="tab on"></section>
+  <section id="tab-patterns" class="tab"></section>
+  <section id="tab-console" class="tab"></section>
+  <section id="tab-about" class="tab"></section>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
