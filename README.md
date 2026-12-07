@@ -9,3 +9,8 @@
 - 需桌面 Chrome/Edge、USB 連線（藍牙 MIDI 無法寫入設定）
 
 `node tests/verify.mjs` 以 README 的 47 筆封包驗證 checksum 公式。
+
+## M-VAVE MS1（無線 MIDI 轉接器）
+官方未公開設定協議，因此不改寫其內部設定，而是提供：連線偵測／即時監看／Identity 查詢／Panic、
+無線品質測試（延遲、抖動、掉包、亂序）、以及路由與轉換（過濾、移調、改頻道、力度縮放、CC 重對應、CC 節流、鍵盤分割、八度疊層）。
+`node tests/router.mjs` 驗證轉換邏輯。

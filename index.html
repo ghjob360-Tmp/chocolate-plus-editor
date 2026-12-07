@@ -3,23 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chocolate Plus 網頁編輯器</title>
+<title>Chocolate Plus / M-VAVE MS1 網頁編輯器</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1>🍫 Chocolate Plus <small>網頁編輯器（非官方）</small></h1>
+  <h1>🍫 Chocolate Plus + 📡 MS1 <small>網頁編輯器（非官方）</small></h1>
   <div id="status" class="pill off">未連線</div>
 </header>
 <nav id="tabs">
-  <button data-tab="device" class="on">裝置設定</button>
-  <button data-tab="patterns">Pattern 編輯</button>
+  <button data-tab="overview" class="on">🏠 總覽</button>
+  <span class="grp choc">🍫 Chocolate Plus</span>
+  <button data-tab="device">按鈕與模式</button>
+  <button data-tab="patterns">Pattern 序列</button>
+  <span class="grp ms1">📡 M-VAVE MS1</span>
+  <button data-tab="ms1diag">連線與診斷</button>
+  <button data-tab="ms1route">路由與轉換</button>
+  <span class="grp">🔧</span>
   <button data-tab="console">SysEx 主控台</button>
   <button data-tab="about">協議說明</button>
 </nav>
 <main>
-  <section id="tab-device" class="tab on"></section>
+  <section id="tab-overview" class="tab on"></section>
+  <section id="tab-device" class="tab"></section>
   <section id="tab-patterns" class="tab"></section>
+  <section id="tab-ms1diag" class="tab"></section>
+  <section id="tab-ms1route" class="tab"></section>
   <section id="tab-console" class="tab"></section>
   <section id="tab-about" class="tab"></section>
 </main>

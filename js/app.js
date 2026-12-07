@@ -2,29 +2,9 @@ import * as P from './protocol.js';
 import { MidiHub, sleep, portMatch } from './midi.js';
 import * as PT from './patterns.js';
 
-const $ = (s, r = document) => r.querySelector(s);
-function h(tag, attrs = {}, ...kids) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs || {})) {
-    if (k === 'class') el.className = v;
-    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (k === 'html') el.innerHTML = v;
-    else if (v === true) el.setAttribute(k, '');
-    else if (v !== false && v != null) el.setAttribute(k, v);
-  }
-  for (const k of kids.flat()) if (k != null) el.append(k.nodeType ? k : document.createTextNode(k));
-  return el;
-}
-const opt = (v, t, sel) => h('option', { value: v, selected: sel }, t);
-const clamp = (n, a, b) => Math.min(b, Math.max(a, Number.isFinite(n) ? n : a));
-const download = (name, data, type = 'application/json') => {
-  const a = h('a', { href: URL.createObjectURL(new Blob([data], { type })), download: name });
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-};
-const pickFile = (accept, cb) => {
-  const i = h('input', { type: 'file', accept, onchange: async () => { if (i.files[0]) cb(await i.files[0].text()); } });
-  i.click();
-};
+import { $, h, opt, clamp, download, pickFile, banner, tip, lab, hint } from './ui.js';
+import { initMs1 } from './ms1.js';
+import { buildOverview } from './overview.js';
 
 const hub = new MidiHub();
 const engine = new PT.Engine(() => hub.patOut);
@@ -65,11 +45,19 @@ hub.addEventListener('rx', (e) => {
 });
 
 // ---------------- 分頁 ----------------
-for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => {
+function goTab(id) {
   document.querySelectorAll('#tabs button,.tab').forEach((x) => x.classList.remove('on'));
-  b.classList.add('on'); $('#tab-' + b.dataset.tab).classList.add('on');
-  if (b.dataset.tab === 'patterns') drawTimeline();
-};
+  document.querySelector(`#tabs button[data-tab=${id}]`)?.classList.add('on'); $('#tab-' + id).classList.add('on');
+  if (id === 'patterns') drawTimeline();
+  window.scrollTo(0, 0);
+}
+for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => goTab(b.dataset.tab);
+async function enableMidi() {
+  try { await hub.init(); autoPick(); buildDevice(); buildPatterns(); refreshAll(); }
+  catch (e) { log('err', 'MIDI 權限失敗：' + e.message); alert('無法取得 MIDI 權限：' + e.message); }
+}
+let ms1;
+const refreshAll = () => { buildOverview({ hub, goTab, enableMidi }); ms1?.render(); };
 const setStatus = () => {
   const on = !!(hub.devOut && hub.devIn);
   const s = $('#status'); s.className = 'pill ' + (on ? 'on' : 'off');
@@ -81,6 +69,7 @@ const setStatus = () => {
 // =====================================================================
 function buildDevice() {
   const root = $('#tab-device'); root.innerHTML = '';
+  root.append(banner('device', 'Chocolate Plus — 按鈕與模式', '把踏板的工作模式、每個按鈕送出的訊息設定好，再一次寫入裝置。設定存在這個網頁，按「寫入」才會送到踏板。', ['步驟 1：用 USB 線連接並啟用 Web MIDI（或到「總覽」）。', '步驟 2：選好模式；若選 Custom mode，再設定各按鈕。', '步驟 3：按「寫入全部設定」，看到「裝置全數回覆 OK」就完成。']));
   const portSel = (id, ports, cur) => h('select', { id }, opt('', '（無）'), ports.map((p) => opt(p.id, p.name, p.id === cur)));
 
   // --- 連線 ---
@@ -88,9 +77,7 @@ function buildDevice() {
   if (!hub.supported) conn.append(h('p', { class: 'warn' }, '此瀏覽器不支援 Web MIDI，請使用桌面版 Chrome / Edge，並以 https 或 localhost 開啟。'));
   else if (!hub.access) {
     conn.append(h('p', { class: 'note' }, '需要允許 SysEx 權限。請用 USB 線連接 Chocolate Plus（藍牙 MIDI 目前無法寫入設定）。'),
-      h('button', { class: 'b p', onclick: async () => {
-        try { await hub.init(); autoPick(); buildDevice(); buildPatterns(); } catch (e) { log('err', 'MIDI 權限失敗：' + e.message); alert('無法取得 MIDI 權限：' + e.message); }
-      } }, '啟用 Web MIDI'));
+      h('button', { class: 'b p', onclick: enableMidi }, '啟用 Web MIDI'));
   } else {
     conn.append(
       h('div', { class: 'row' },
@@ -114,7 +101,7 @@ function buildDevice() {
   const trsSel = h('select', { onchange: (e) => { cfg.trs = e.target.value; save(); } },
     opt('exp', 'Expression Pedal', cfg.trs === 'exp'), opt('midi', 'MIDI（TRS MIDI Out）', cfg.trs === 'midi'));
   root.append(h('div', { class: 'card' }, h('h2', {}, '2. 工作模式'),
-    h('div', { class: 'row' }, h('label', {}, '控制器模式', modeSel), h('label', {}, 'TRS 孔功能', trsSel)),
+    h('div', { class: 'row' }, lab('控制器模式', '決定每個按鈕「踩下去」會送出什麼。Custom mode 可自訂 CC；Program Change 系列送音色切換；Keyboard 系列模擬電腦鍵盤。', modeSel), lab('TRS 孔功能', '側邊 3.5mm 孔：接表情踏板（Expression Pedal）或當作 MIDI 輸出線使用。', trsSel)),
     cfg.mode === 9 || cfg.mode === 10 ? h('p', { class: 'warn' }, '此模式的詳細設定封包尚未被逆向，目前僅能切換模式本身。') : null,
     cfg.mode !== 7 ? h('p', { class: 'note' }, '按鈕 CC / 系統訊息 / Latching 只在「Custom mode」下有效，其他模式不會寫入。') : null,
     h('div', { class: 'row' },
@@ -135,7 +122,7 @@ function buildDevice() {
       h('div', { class: 'row' }, h('b', {}, `按鈕 ${n}`), h('span', { class: 'tag' + (ok ? ' ok' : '') }, ok ? '已驗證' : '推測位址'),
         h('label', { class: 'inl' }, h('input', { type: 'checkbox', checked: b.enabled, onchange: (e) => { b.enabled = e.target.checked; save(); buildDevice(); } }), '寫入')),
       h('div', { class: 'row' }, h('label', {}, '類型', kindSel), detail),
-      h('label', { class: 'inl' }, h('input', { type: 'checkbox', checked: b.latch, onchange: (e) => { b.latch = e.target.checked; save(); } }), 'Latching（Visual Behavior On）'),
+      h('label', { class: 'inl' }, h('input', { type: 'checkbox', checked: b.latch, onchange: (e) => { b.latch = e.target.checked; save(); } }), 'Latching（Visual Behavior On）', tip('Momentary：按住才有效、放開就停。Latching：按一下鎖住開、再按一下關（像開關）。')),
       h('div', { class: 'row' }, h('button', { class: 'b sm', disabled: !b.enabled, onclick: () => sendButton(i) }, '只寫入此按鈕'))));
   });
   bcard.append(g, h('p', { class: 'note' }, '按鈕 C、D 與 Expression Pedal 的封包在原始紀錄中尚未收錄，這裡依位址規律（A=02/03、B=04/05…）推測，請自行在裝置上驗證。Aftertouch/Start/Stop 等系統訊息的 checksum 為由紀錄推得。'));
@@ -197,6 +184,7 @@ let tlGeom = null;
 
 function buildPatterns() {
   const root = $('#tab-patterns'); root.innerHTML = '';
+  root.append(banner('patterns', 'Pattern — 踩一下，送出一整串', '把踏板按鈕變成「觸發器」：踩下去，網頁就依你編排的時間表送出音符、CC、SysEx。適合琶音、濾波器掃頻、換音色組合。', ['步驟 1：新增 Pattern，按「學習」再踩踏板按鈕，指定觸發來源。', '步驟 2：在時間軸點一下加音符，或用「進階產生器」一鍵生成。', '步驟 3：選好 Pattern 輸出埠，按「試播」；滿意後踩踏板即可。']));
   const p = cur();
   root.append(h('div', { class: 'card' },
     h('p', { class: 'note' }, '「Pattern」是由網頁在電腦端執行的進階序列：踩下 Chocolate 按鈕 → 網頁收到按鈕送出的 MIDI → 依 Pattern 在指定輸出埠送出一連串音符／CC／SysEx。裝置本身的 Advanced custom mode 封包尚未被逆向，因此不寫入裝置。'),
@@ -226,10 +214,10 @@ function buildPatterns() {
       h('label', {}, 'BPM', num(p, 'bpm', 20, 300)),
       h('label', {}, '長度（16 分音符）', num(p, 'length', 1, 256)),
       h('label', {}, '循環次數（0=無限）', num(p, 'loop', 0, 999)),
-      h('label', {}, '再次觸發', h('select', { onchange: upd((t) => { p.retrigger = t.value; }) },
-        opt('restart', '重新開始', p.retrigger === 'restart'), opt('toggle', '切換（再踩停止）', p.retrigger === 'toggle'), opt('ignore', '播放中忽略', p.retrigger === 'ignore')))),
+      lab('再次觸發', '播放中又踩一次時：重新開始／再踩就停止（適合循環）／忽略。', h('select', { onchange: upd((t) => { p.retrigger = t.value; }) },
+        opt('restart', '重新開始', p.retrigger === 'restart'), opt('toggle', '切換（再踩停止）', p.retrigger === 'toggle'), opt('ignore', '播放中忽略', p.retrigger === 'ignore'))),
     h('div', { class: 'row' },
-      h('label', {}, '觸發訊息', h('select', { onchange: upd((t) => { trig.type = t.value; }) }, Object.entries(PT.TRIGGER_TYPES).map(([k, v]) => opt(k, v, k === trig.type)))),
+      lab('觸發訊息', '什麼訊息到達時要啟動這個 Pattern。踏板按鈕通常送 CC，可用右邊「學習」自動填入。', h('select', { onchange: upd((t) => { trig.type = t.value; }) }, Object.entries(PT.TRIGGER_TYPES).map(([k, v]) => opt(k, v, k === trig.type))))),
       h('label', {}, '頻道 (0=任意)', num(trig, 'ch', 0, 16)),
       h('label', {}, '編號 (CC/Note/PC)', num(trig, 'num', 0, 127)),
       h('button', { class: 'b', onclick: () => { learning = p.id; log('inf', '請踩下 Chocolate 按鈕以學習觸發訊息…'); $('#learn').textContent = '等待按鈕訊息…'; }, id: 'learn' }, '學習（踩按鈕）')),
@@ -393,5 +381,7 @@ checksum16 = 500 − 2·(a0 + value) − a1       → lo = c &amp; 7F, hi = c &g
 }
 
 buildDevice(); buildPatterns(); buildConsole(); buildAbout();
-hub.addEventListener('ports', () => { buildDevice(); buildPatterns(); });
+ms1 = initMs1({ hub, log, goTab });
+buildOverview({ hub, goTab, enableMidi });
+hub.addEventListener('ports', () => { buildDevice(); buildPatterns(); refreshAll(); });
 hub.addEventListener('device', setStatus);

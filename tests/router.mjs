@@ -1,0 +1,23 @@
+import { transform, newRoute } from '../js/router.js';
+let bad = 0;
+const t = (name, got, want) => { const a = JSON.stringify(got), b = JSON.stringify(want); if (a !== b) { bad++; console.log('FAIL', name, a, '!=', b); } };
+
+t('passthrough note', transform(newRoute(), [0x90, 60, 100]), [[0x90, 60, 100]]);
+t('transpose', transform(newRoute({ transpose: 12 }), [0x90, 60, 100]), [[0x90, 72, 100]]);
+t('transpose overflow', transform(newRoute({ transpose: 12 }), [0x90, 120, 100]), []);
+t('chOut', transform(newRoute({ chOut: 3 }), [0x90, 60, 100]), [[0x92, 60, 100]]);
+t('chIn filter', transform(newRoute({ chIn: 2 }), [0x90, 60, 100]), []);
+t('vel scale', transform(newRoute({ velScale: 50 }), [0x90, 60, 100]), [[0x90, 60, 50]]);
+t('vel scale keeps >=1', transform(newRoute({ velScale: 1 }), [0x90, 60, 10]), [[0x90, 60, 1]]);
+t('note off untouched vel', transform(newRoute({ velScale: 50 }), [0x80, 60, 64]), [[0x80, 60, 64]]);
+t('note-on vel0 is off', transform(newRoute({ velScale: 50 }), [0x90, 60, 0]), [[0x90, 60, 0]]);
+t('range split low', transform(newRoute({ noteHi: 59 }), [0x90, 60, 100]), []);
+t('range split ok', transform(newRoute({ noteLo: 60 }), [0x90, 60, 100]), [[0x90, 60, 100]]);
+t('cc map', transform(newRoute({ ccMap: [{ from: 80, to: 7 }] }), [0xb0, 80, 5]), [[0xb0, 7, 5]]);
+t('block clock', transform(newRoute({ types: { ...newRoute().types, clock: false } }), [0xf8]), []);
+t('block sense', transform(newRoute({ types: { ...newRoute().types, sense: false } }), [0xfe]), []);
+t('rt start passes', transform(newRoute(), [0xfa]), [[0xfa]]);
+t('block sysex', transform(newRoute({ types: { ...newRoute().types, sysex: false } }), [0xf0, 1, 0xf7]), []);
+t('pb chOut', transform(newRoute({ chOut: 16 }), [0xe0, 1, 2]), [[0xef, 1, 2]]);
+console.log(bad ? `${bad} failures` : 'router tests passed');
+process.exit(bad ? 1 : 0);
