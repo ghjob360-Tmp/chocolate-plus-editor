@@ -14,7 +14,7 @@ export function buildOverview({ hub, goTab, enableMidi }) {
     h('p', {}, '不用看說明書：下面把兩個產品「基礎能做什麼」「進階能做什麼」「目前做不到什麼」一次講清楚。每個功能頁頂端也有步驟提示，欄位旁的 ⓘ 可以看白話說明。')));
 
   root.append(h('div', { class: 'card' }, h('h2', {}, '開始前檢查（即時更新）'),
-    check(hub.supported, '瀏覽器支援 Web MIDI', '請改用桌面版 Chrome 或 Edge（Safari / Firefox 不支援），並用 https 或 localhost 開啟。'),
+    check(hub.supported, '瀏覽器支援 Web MIDI', '請改用 Chrome / Edge（電腦或 Android 手機/平板皆可）。iPhone / iPad 的 Safari 與 Firefox 不支援 Web MIDI；網頁需用 https 開啟。'),
     check(!!hub.access, '已允許 MIDI 與 SysEx 權限', '按下按鈕後，瀏覽器會詢問權限，請選「允許」。',
       hub.supported ? h('button', { class: 'b sm p', onclick: enableMidi }, '啟用 Web MIDI') : null),
     check(ports.some(isChoc), '偵測到 Chocolate Plus', '用 USB 線接上 Chocolate Plus（藍牙無法寫入設定）；接好後頁面會自動更新。'),

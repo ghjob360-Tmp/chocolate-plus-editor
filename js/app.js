@@ -260,7 +260,7 @@ function buildPatterns() {
       h('td', {}, h('button', { class: 'b sm', onclick: () => { p.events.splice(i, 1); save(); buildPatterns(); } }, '✕'))));
   });
   ed.append(h('div', { class: 'card' }, h('h2', {}, `事件（${p.events.length}）`),
-    h('table', {}, h('thead', {}, h('tr', {}, ['時間', '類型', '頻道', '數值1 (音高/CC/PC)', '數值2 (力度/值)', '音長', ''].map((x) => h('th', {}, x)))), tb),
+    h('div', { class: 'tblwrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['時間', '類型', '頻道', '數值1 (音高/CC/PC)', '數值2 (力度/值)', '音長', ''].map((x) => h('th', {}, x)))), tb)),
     h('div', { class: 'row' },
       h('button', { class: 'b', onclick: () => { const last = p.events.at(-1); p.events.push({ ...PT.newEvent('note', last ? last.t + 1 : 0) }); save(); buildPatterns(); } }, '＋ 新增事件'),
       h('button', { class: 'b', onclick: () => { p.events = []; save(); buildPatterns(); } }, '清空'),

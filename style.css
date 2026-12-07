@@ -65,3 +65,27 @@ nav{align-items:center}
 dt{font-weight:600;color:var(--acc);margin-top:8px}dd{margin:0;color:var(--mut)}
 .route.dis{opacity:.55}.chip{display:inline-flex;gap:4px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
 .card summary{cursor:pointer}
+/* ---- 響應式：手機 / 平板 ---- */
+.split>*,.grid>*,.grid2>*,.card,.row>*{min-width:0}
+.grid2{grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}.tblwrap table{min-width:600px}
+canvas{max-width:100%}
+pre{max-width:100%}
+@media(max-width:760px){
+  header{padding:10px 12px}h1{font-size:16px}h1 small{display:block;margin:0}
+  nav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 8px 0;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  nav button,.grp{flex:0 0 auto;white-space:nowrap}
+  nav button{padding:10px 12px}
+  main{padding:12px 10px}.card{padding:12px}
+  .row{gap:8px}
+  .tip:hover::after,.tip:focus::after{position:fixed;left:10px;right:10px;top:auto;bottom:10px;width:auto;z-index:50}
+  .log{height:200px}
+}
+@media(pointer:coarse){
+  input,select,textarea{min-height:40px;font-size:16px}
+  button.b{min-height:40px;padding:8px 14px}button.sm{min-height:36px}
+  input[type=checkbox]{width:20px;height:20px;min-height:0}
+  td input,td select{min-height:36px}
+  .tip{padding:4px 6px}
+}
